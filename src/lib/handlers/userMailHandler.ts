@@ -3,6 +3,7 @@ import { processAnnouncementsAttachment } from "./mail-processing/announcements/
 import { processPopeIntentionsAttachment } from "./mail-processing/pope-intentions/process";
 import { processWypominkiAttachment } from "./mail-processing/wypominki/process";
 import { processPlanKoledyAttachment } from "./mail-processing/plan-koledy/process";
+import { processChristmasWishesAttachment } from "./mail-processing/christmas-wishes/process";
 
 interface EmailAttachment {
   ContentType: string;
@@ -60,6 +61,15 @@ export default async function userMailHandler(
     // so match any Polish form of "kolęda"/"kolędy" regardless of diacritics.
     if (normalizedFilename.includes("koled")) {
       promises.push(processPlanKoledyAttachment(doc));
+      continue;
+    }
+    if (
+      normalizedFilename.includes("zyczen") ||
+      normalizedFilename.includes("swiateczn") ||
+      normalizedFilename.includes("narodzen") ||
+      normalizedFilename.includes("christmas")
+    ) {
+      promises.push(processChristmasWishesAttachment(doc));
       continue;
     }
   }
