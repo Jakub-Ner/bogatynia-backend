@@ -2,6 +2,7 @@ import { findWordDocuments } from "./mail-processing/utils";
 import { processAnnouncementsAttachment } from "./mail-processing/announcements/process";
 import { processPopeIntentionsAttachment } from "./mail-processing/pope-intentions/process";
 import { processWypominkiAttachment } from "./mail-processing/wypominki/process";
+import { processPlanKoledyAttachment } from "./mail-processing/plan-koledy/process";
 
 interface EmailAttachment {
   ContentType: string;
@@ -13,6 +14,14 @@ interface EmailData {
   From?: string;
   Subject?: string;
   Attachments?: EmailAttachment[];
+}
+
+function normalizeFilename(filename: string): string {
+  return filename
+    .toLowerCase()
+    .replace(/ł/g, "l")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
 }
 
 export default async function userMailHandler(
@@ -34,16 +43,23 @@ export default async function userMailHandler(
       continue;
     }
     const filename = doc.Name.toLowerCase();
+    const normalizedFilename = normalizeFilename(doc.Name);
     if (filename.includes("ogłoszenia")) {
       promises.push(processAnnouncementsAttachment(doc, subject));
       continue;
     }
-    if (/intencj.*papiesk/.test(filename)) {
+    if (/intencj.*papiesk/.test(normalizedFilename)) {
       promises.push(processPopeIntentionsAttachment(doc, subject));
       continue;
     }
-    if (filename.includes("wypominki") || filename.includes("wypominek")) {
+    if (normalizedFilename.includes("wypominki") || normalizedFilename.includes("wypominek")) {
       promises.push(processWypominkiAttachment(doc));
+      continue;
+    }
+    // Plan kolędy - filename may change each year (e.g. "kolęda do internetu"),
+    // so match any Polish form of "kolęda"/"kolędy" regardless of diacritics.
+    if (normalizedFilename.includes("koled")) {
+      promises.push(processPlanKoledyAttachment(doc));
       continue;
     }
   }
